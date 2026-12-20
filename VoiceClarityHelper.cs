@@ -51,9 +51,9 @@ public static class VoiceClarityHelper
                 return new VoiceClarityStatus { Available = false, Enabled = false, Label = "Не установлен" };
 
             if (sysFxDisabled)
-                return new VoiceClarityStatus { Available = true, Enabled = false, Label = "Выкл (Улучшения отключены)" };
+                return new VoiceClarityStatus { Available = true, Enabled = false, Label = "Выкл" };
 
-            return new VoiceClarityStatus { Available = true, Enabled = true, Label = "Вкл (Voice Clarity)" };
+            return new VoiceClarityStatus { Available = true, Enabled = true, Label = "Вкл" };
         }
         catch
         {

@@ -32,7 +32,10 @@ public sealed class MainForm : Form
     private readonly ToolStripMenuItem _traySidetoneItem;
     private readonly System.Windows.Forms.Timer _vuTimer;
     private readonly System.Windows.Forms.Timer _notifyDebounceTimer;
+    private readonly System.Windows.Forms.Timer _vcPollTimer;
     private string _pendingNotifySource = "";
+    private string _lastVcLabel = "";
+    private bool _lastVcEnabled;
 
     private readonly string _logFilePath;
     private readonly object _logLock = new();
@@ -68,12 +71,21 @@ public sealed class MainForm : Form
 
         _sidetone = new SidetoneEngine(Log);
 
-        // Tray menu
-        var trayMenu = new ContextMenuStrip();
-        _trayMuteItem = new ToolStripMenuItem("Выключить микрофон (Mute)", null, (_, _) => ToggleMuteWithFeedback("Трей"));
-        _traySidetoneItem = new ToolStripMenuItem("Прослушивание себя (Sidetone)", null, (_, _) => ToggleSidetone(!_settings.SidetoneEnabled));
-        var trayShowItem = new ToolStripMenuItem("Открыть пульт", null, (_, _) => RestoreFromTray());
-        var trayExitItem = new ToolStripMenuItem("Выход", null, (_, _) => { _exiting = true; Close(); });
+        // Styled dark tray menu matching FIFINE Genie palette
+        var trayMenu = new ContextMenuStrip
+        {
+            Renderer = new DarkTrayMenuRenderer(),
+            ShowImageMargin = false,
+            ShowCheckMargin = false,
+            Padding = new Padding(0, 6, 0, 6),
+            Font = new Font("Segoe UI Variable", 9.5f, FontStyle.Regular)
+        };
+        DarkTrayMenuRenderer.ApplyRoundedCorners(trayMenu);
+
+        _trayMuteItem = new ToolStripMenuItem("Выключить микрофон (Mute)", null, (_, _) => ToggleMuteWithFeedback("Трей")) { Padding = new Padding(0, 4, 0, 4) };
+        _traySidetoneItem = new ToolStripMenuItem("Прослушивание себя: Выкл", null, (_, _) => ToggleSidetone(!_settings.SidetoneEnabled)) { Padding = new Padding(0, 4, 0, 4) };
+        var trayShowItem = new ToolStripMenuItem("Открыть пульт", null, (_, _) => RestoreFromTray()) { Padding = new Padding(0, 4, 0, 4) };
+        var trayExitItem = new ToolStripMenuItem("Выход", null, (_, _) => { _exiting = true; Close(); }) { Padding = new Padding(0, 4, 0, 4) };
         trayMenu.Items.AddRange([_trayMuteItem, _traySidetoneItem, new ToolStripSeparator(), trayShowItem, trayExitItem]);
 
         _trayIcon = new NotifyIcon
@@ -115,6 +127,13 @@ public sealed class MainForm : Form
             _trayIcon.ShowBalloonTip(1500, title, body, ToolTipIcon.None);
         };
 
+        // Live poll for Windows Voice Clarity changes (no restart needed)
+        _vcPollTimer = new System.Windows.Forms.Timer { Interval = 1500 };
+        _vcPollTimer.Tick += (_, _) => CheckVoiceClarityChanged();
+        _vcPollTimer.Start();
+
+        Activated += (_, _) => CheckVoiceClarityChanged();
+
         Load += async (_, _) => await InitializeAsync();
         Shown += (_, _) =>
         {
@@ -153,7 +172,11 @@ public sealed class MainForm : Form
             await _webView.EnsureCoreWebView2Async(env);
 
             _webView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
+#if DEBUG
             _webView.CoreWebView2.Settings.AreDevToolsEnabled = true;
+#else
+            _webView.CoreWebView2.Settings.AreDevToolsEnabled = false;
+#endif
             _webView.CoreWebView2.WebMessageReceived += WebView_MessageReceived;
 
             string uiPath = Path.Combine(AppContext.BaseDirectory, "ui", "index.html");
@@ -563,8 +586,8 @@ public sealed class MainForm : Form
         _currentTrayIcon = newIcon;
 
         _trayMuteItem.Enabled = _audio.IsConnected;
-        _trayMuteItem.Text = muted == true ? "Включить микрофон (Unmute)" : "Выключить микрофон (Mute)";
-        _traySidetoneItem.Checked = _settings.SidetoneEnabled;
+        _trayMuteItem.Text = muted == true ? "🟢  Включить микрофон (Unmute)" : "🔴  Выключить микрофон (Mute)";
+        _traySidetoneItem.Text = _settings.SidetoneEnabled ? "🎧  Мониторинг (Sidetone): Вкл" : "🎧  Мониторинг (Sidetone): Выкл";
 
         _trayIcon.Text = muted switch
         {
@@ -589,10 +612,24 @@ public sealed class MainForm : Form
         });
     }
 
+    private void CheckVoiceClarityChanged()
+    {
+        if (!_webReady || !Visible) return;
+        var vc = VoiceClarityHelper.Check(_audio.CurrentDeviceId);
+        if (vc.Label != _lastVcLabel || vc.Enabled != _lastVcEnabled)
+        {
+            _lastVcLabel = vc.Label;
+            _lastVcEnabled = vc.Enabled;
+            PushStateToUi();
+        }
+    }
+
     private void PushStateToUi()
     {
         if (!_webReady) return;
         var vc = VoiceClarityHelper.Check(_audio.CurrentDeviceId);
+        _lastVcLabel = vc.Label;
+        _lastVcEnabled = vc.Enabled;
         PostJson(new
         {
             type = "state",
@@ -753,6 +790,7 @@ public sealed class MainForm : Form
 
     private void Log(string message)
     {
+#if DEBUG
         string line = $"[{DateTime.Now:HH:mm:ss.fff}] {message}";
         lock (_logLock)
         {
@@ -767,6 +805,7 @@ public sealed class MainForm : Form
             if (InvokeRequired) BeginInvoke(Push);
             else Push();
         }
+#endif
     }
 
     private void FlushLogBufferToUi()
@@ -785,6 +824,8 @@ public sealed class MainForm : Form
             _vuTimer.Dispose();
             _notifyDebounceTimer.Stop();
             _notifyDebounceTimer.Dispose();
+            _vcPollTimer.Stop();
+            _vcPollTimer.Dispose();
             if (_hotkeyRegistered && IsHandleCreated)
                 HotkeyHelper.UnregisterHotKey(Handle, HotkeyHelper.MUTE_HOTKEY_ID);
             _sidetone.Dispose();
