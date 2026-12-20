@@ -1,5 +1,5 @@
 #define MyAppName "Fifine AM8 Control"
-#define MyAppVersion "1.0.1"
+#define MyAppVersion "1.0.2"
 #define MyAppPublisher "Fifine AM8 Control"
 #define MyAppExeName "FifineAm8Control.exe"
 
