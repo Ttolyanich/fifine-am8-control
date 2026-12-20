@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Fifine AM8 Control</title>
+<style>
+  :root {
+    --bg-main: #0c0d1c;
+    --bg-sidebar: #131426;
+    --bg-card: #16182c;
+    --bg-card-2: #1c1f38;
+    --bg-input: #141629;
+    --border: rgba(139, 61, 255, 0.34);
+    --border-soft: rgba(255, 255, 255, 0.07);
+    --violet: #8b3dff;
+    --violet-hi: #a464ff;
+    --violet-glow: rgba(139, 61, 255, 0.55);
+    --text: #f2f3fa;
+    --muted: #8f95b2;
+    --green: #22c55e;
+    --green-glow: rgba(34, 197, 94, 0.55);
+    --red: #ef4444;
+    --red-glow: rgba(239, 68, 68, 0.55);
+  }
+
+  * { box-sizing: border-box; user-select: none; }
+  html, body {
+    margin: 0; padding: 0;
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: var(--bg-main);
+    color: var(--text);
+    font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+    font-size: 13px;
+  }
+
+  .shell {
+    display: flex;
+    width: 100vw;
+    height: 100vh;
+    border: 1px solid rgba(139, 61, 255, 0.35);
+    background: var(--bg-main);
+    overflow: hidden;
+  }
+
+  /* Left Sidebar (Dark FIFINE Genie) */
+  .sidebar {
+    width: 184px;
+    background: var(--bg-sidebar);
+    border-right: 1px solid rgba(255, 255, 255, 0.05);
+    display: flex;
+    flex-direction: column;
+    padding: 18px 12px 14px;
+    flex-shrink: 0;
+  }
+
+  .logo-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 8px 22px;
+    cursor: default;
+  }
+  .logo-img {
+    height: 38px;
+    width: auto;
+    max-width: 146px;
+    object-fit: contain;
+    pointer-events: none;
+  }
+
+  .nav {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 13px;
+    border-radius: 9px;
+    color: #9ba1be;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    text-align: left;
+    transition: all 0.16s ease;
+  }
+  .nav-item svg { width: 16px; height: 16px; opacity: 0.8; flex-shrink: 0; }
+  .nav-item:hover {
+    background: rgba(139, 61, 255, 0.14);
+    color: #ffffff;
+  }
+  .nav-item.active {
+    background: linear-gradient(90deg, #984dff 0%, #7c3aed 100%);
+    color: #ffffff;
+    font-weight: 600;
+    box-shadow: 0 4px 18px rgba(139, 61, 255, 0.45);
+  }
+  .nav-item.active svg { opacity: 1; }
+
+  .nav-bottom {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .nav-badge {
+    margin-left: auto;
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    color: #dce0f7;
+  }
+
+  /* Main Area */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: var(--bg-main);
+  }
+
+  /* Draggable Topbar with Genie Electric Purple Glow Tab */
+  .topbar {
+    height: 52px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 0 12px 0 22px;
+    flex-shrink: 0;
+  }
+
+  .header-tab {
+    position: relative;
+    height: 44px;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #ffffff;
+    letter-spacing: 0.2px;
+    border-radius: 0 0 12px 12px;
+    background: linear-gradient(180deg, rgba(139, 61, 255, 0.14) 0%, rgba(139, 61, 255, 0.72) 100%);
+    box-shadow: 0 6px 28px rgba(139, 61, 255, 0.58);
+  }
+
+  .win-controls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-top: 8px;
+  }
+  .win-btn {
+    width: 32px;
+    height: 28px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: #b4b9d4;
+    font-size: 14px;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: background 0.15s, color 0.15s;
+  }
+  .win-btn:hover { background: rgba(255, 255, 255, 0.10); color: #fff; }
+  .win-btn.close:hover { background: rgba(239, 68, 68, 0.85); color: #fff; }
+
+  /* Content */
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 24px 20px;
+  }
+  .content::-webkit-scrollbar { width: 6px; }
+  .content::-webkit-scrollbar-track { background: transparent; }
+  .content::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.22); border-radius: 99px; }
+
+  .page { display: none; flex-direction: column; gap: 14px; }
+  .page.active { display: flex; }
+
+  /* Top device row */
+  .device-row { display: flex; align-items: center; gap: 10px; }
+
+  select {
+    background: var(--bg-input);
+    color: #fff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 12.5px;
+    outline: none;
+    cursor: pointer;
+    min-width: 240px;
+    transition: border-color 0.15s;
+  }
+  select:hover, select:focus { border-color: var(--violet-hi); }
+  select option { background: #14162a; color: #fff; }
+
+  .pill-btn {
+    background: linear-gradient(180deg, #9d5cff 0%, #7f32ff 100%);
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 3px 16px rgba(139, 61, 255, 0.42);
+    transition: transform 0.1s, filter 0.15s;
+    white-space: nowrap;
+  }
+  .pill-btn:hover { filter: brightness(1.1); }
+  .pill-btn:active { transform: scale(0.97); }
+  .pill-btn.ghost {
+    background: var(--bg-card-2);
+    box-shadow: none;
+    border: 1px solid rgba(139, 61, 255, 0.28);
+    color: #dde0f5;
+  }
+  .pill-btn.ghost:hover { background: #26294b; border-color: var(--violet-hi); }
+
+  /* Hero Banner (Deep midnight navy + neon purple nebula glow) */
+  .hero-banner {
+    position: relative;
+    border-radius: 12px;
+    padding: 18px 22px;
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    overflow: hidden;
+    border: 1px solid rgba(139, 61, 255, 0.30);
+    background:
+      radial-gradient(ellipse at 18% 50%, rgba(139, 61, 255, 0.34) 0%, transparent 56%),
+      radial-gradient(ellipse at 78% 35%, rgba(56, 102, 255, 0.25) 0%, transparent 58%),
+      linear-gradient(135deg, #101227 0%, #171436 55%, #0e1022 100%);
+    transition: border-color 0.25s ease;
+  }
+  .hero-banner.muted {
+    border-color: rgba(239, 68, 68, 0.48);
+    background:
+      radial-gradient(ellipse at 18% 50%, rgba(239, 68, 68, 0.24) 0%, transparent 56%),
+      radial-gradient(ellipse at 78% 35%, rgba(124, 58, 237, 0.22) 0%, transparent 58%),
+      linear-gradient(135deg, #1a1124 0%, #1d142c 55%, #0e1022 100%);
+  }
+
+  .mic-emblem-btn {
+    width: 90px;
+    height: 90px;
+    border-radius: 20px;
+    background: rgba(12, 13, 28, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.12s, box-shadow 0.25s, border-color 0.25s;
+  }
+  .mic-emblem-btn:hover { transform: scale(1.04); }
+  .mic-emblem-btn:active { transform: scale(0.97); }
+  .hero-banner:not(.muted):not(.offline) .mic-emblem-btn {
+    box-shadow: 0 0 26px rgba(34, 197, 94, 0.24);
+    border-color: rgba(34, 197, 94, 0.42);
+  }
+  .hero-banner.muted .mic-emblem-btn {
+    box-shadow: 0 0 26px rgba(239, 68, 68, 0.28);
+    border-color: rgba(239, 68, 68, 0.46);
+  }
+
+  .mic-svg { width: 58px; height: 58px; overflow: visible; }
+  .mic-cap-outline { stroke: #2ee876; fill: rgba(34, 197, 94, 0.38); filter: drop-shadow(0 0 7px var(--green-glow)); transition: all 0.2s; }
+  .hero-banner.muted .mic-cap-outline { stroke: #f84e4e; fill: rgba(239, 68, 68, 0.40); filter: drop-shadow(0 0 7px var(--red-glow)); }
+  .hero-banner.offline .mic-cap-outline { stroke: #8f95b2; fill: rgba(143, 149, 178, 0.2); filter: none; }
+
+  .hero-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+  .hero-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .hero-title { font-size: 16.5px; font-weight: 700; }
+  .hero-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  .status-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: rgba(34, 197, 94, 0.18);
+    color: #4ade80;
+    border: 1px solid rgba(34, 197, 94, 0.4);
+  }
+  .hero-banner.muted .status-pill {
+    background: rgba(239, 68, 68, 0.18);
+    color: #f87171;
+    border-color: rgba(239, 68, 68, 0.45);
+  }
+
+  /* VU Meter */
+  .vu-box { display: flex; flex-direction: column; gap: 5px; }
+  .vu-meta { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); }
+  .vu-track {
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(8, 9, 20, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    position: relative;
+    overflow: hidden;
+  }
+  .vu-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #22c55e 0%, #9d5cff 68%, #ef4444 100%);
+    transition: width 45ms linear;
+  }
+  .vu-peak {
+    position: absolute;
+    top: 1px; bottom: 1px;
+    width: 2.5px;
+    background: #fff;
+    border-radius: 2px;
+    left: 0%;
+    opacity: 0;
+  }
+
+  /* Panels */
+  .panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+    padding: 14px 18px;
+  }
+  .panel-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    margin-bottom: 10px;
+  }
+
+  /* Sliders */
+  .slider-group { display: flex; flex-direction: column; gap: 7px; }
+  .slider-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; }
+  .slider-val { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .slider-val small { font-weight: 400; color: var(--muted); margin-left: 4px; }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: #242744;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 3px solid var(--violet);
+    box-shadow: 0 0 10px var(--violet-glow);
+    transition: transform 0.1s;
+  }
+  input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.14); }
+
+  /* FIFINE Genie Square-Pill ON/OFF Switch Grid */
+  .switch-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px 14px;
+  }
+  .genie-cell { display: flex; flex-direction: column; gap: 7px; }
+  .genie-cell-label { font-size: 12.5px; color: #e2e5f5; font-weight: 500; }
+
+  .genie-switch {
+    position: relative;
+    width: 66px;
+    height: 26px;
+    border-radius: 6px;
+    background: #272a45;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    padding: 3px;
+    transition: background 0.18s ease, box-shadow 0.18s ease;
+  }
+  .genie-switch .knob {
+    width: 20px;
+    height: 18px;
+    border-radius: 4px;
+    background: #d9dcf0;
+    transition: transform 0.18s ease, background 0.18s ease;
+    z-index: 2;
+  }
+  .genie-switch .state-txt {
+    position: absolute;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    color: #9ba1be;
+    right: 9px;
+    transition: all 0.18s ease;
+  }
+  .genie-switch.on {
+    background: linear-gradient(90deg, #7c3aed 0%, #9b51ff 100%);
+    box-shadow: 0 0 14px rgba(139, 61, 255, 0.45);
+  }
+  .genie-switch.on.danger {
+    background: linear-gradient(90deg, #dc2626 0%, #ef4444 100%);
+    box-shadow: 0 0 14px rgba(239, 68, 68, 0.45);
+  }
+  .genie-switch.on .knob { transform: translateX(38px); background: #ffffff; }
+  .genie-switch.on .state-txt { right: auto; left: 10px; color: #ffffff; }
+
+  /* Voice Clarity status strip */
+  .vc-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 16px;
+    border-radius: 10px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+  }
+  .vc-badge {
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: rgba(34, 197, 94, 0.16);
+    color: #4ade80;
+    border: 1px solid rgba(34, 197, 94, 0.32);
+  }
+  .vc-badge.off {
+    background: rgba(143, 149, 178, 0.15);
+    color: #b2b8d4;
+    border-color: rgba(143, 149, 178, 0.25);
+  }
+
+  /* EQ PAGE (Mirrors FIFINE Genie EQ Editor) */
+  .eq-layout {
+    display: grid;
+    grid-template-columns: 185px 1fr;
+    gap: 14px;
+    min-height: 410px;
+  }
+  .eq-col {
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .genie-pill-header {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 16px;
+    border-radius: 7px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #fff;
+    background: linear-gradient(90deg, rgba(139, 61, 255, 0.78) 0%, rgba(139, 61, 255, 0.10) 100%);
+  }
+  .eq-device-card {
+    background: var(--bg-main);
+    border: 1px solid var(--border-soft);
+    border-radius: 9px;
+    padding: 10px;
+    flex: 1;
+  }
+  .eq-device-pill {
+    background: linear-gradient(90deg, #984dff 0%, #7c3aed 100%);
+    color: #fff;
+    font-weight: 600;
+    font-size: 12px;
+    padding: 8px 10px;
+    border-radius: 7px;
+    text-align: center;
+    box-shadow: 0 3px 14px rgba(139, 61, 255, 0.35);
+  }
+  .eq-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .eq-meta-val {
+    background: #232642;
+    color: #e4e7f7;
+    padding: 4px 8px;
+    border-radius: 5px;
+    font-size: 11px;
+    max-width: 105px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .eq-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .eq-canvas-wrap {
+    flex: 1;
+    min-height: 245px;
+    background: #101226;
+    border: 1px solid rgba(139, 61, 255, 0.22);
+    border-radius: 10px;
+    position: relative;
+    padding: 8px;
+  }
+  #eqSvg { width: 100%; height: 240px; display: block; cursor: crosshair; }
+  .eq-grid-line { stroke: rgba(255, 255, 255, 0.08); stroke-width: 1; }
+  .eq-zero-line { stroke: rgba(164, 100, 255, 0.38); stroke-width: 1.2; stroke-dasharray: 4 3; }
+  .eq-axis-txt { fill: #8f95b2; font-size: 10px; font-family: "Segoe UI", sans-serif; }
+  .eq-curve { fill: none; stroke: #b47cff; stroke-width: 2.6; filter: drop-shadow(0 0 6px rgba(139, 61, 255, 0.75)); }
+  .eq-area { fill: url(#eqGrad); }
+  .eq-node {
+    fill: #ffffff;
+    stroke: #8b3dff;
+    stroke-width: 2.5;
+    cursor: grab;
+    filter: drop-shadow(0 0 6px rgba(139, 61, 255, 0.8));
+    transition: r 0.1s;
+  }
+  .eq-node:hover, .eq-node.dragging { r: 7; cursor: grabbing; }
+
+  /* Settings rows */
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 10px 0;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .setting-row:first-child { border-top: none; padding-top: 2px; }
+  .setting-info { display: flex; flex-direction: column; gap: 2px; }
+  .setting-title { font-size: 13px; font-weight: 600; }
+  .setting-desc { font-size: 11.5px; color: var(--muted); }
+
+  .hotkey-btn {
+    min-width: 170px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    color: #fff;
+    font-weight: 600;
+    font-size: 12.5px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+  }
+  .hotkey-btn:hover { border-color: var(--violet-hi); }
+  .hotkey-btn.recording {
+    border-color: #fff;
+    background: rgba(139, 61, 255, 0.35);
+    box-shadow: 0 0 16px var(--violet-glow);
+  }
+
+  /* Debug log */
+  .log-box {
+    height: 330px;
+    background: #080914;
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-family: Consolas, "Cascadia Mono", monospace;
+    font-size: 11.5px;
+    color: #9ee6b8;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    user-select: text;
+  }
+
+  /* Help (?) badge & smart floating tooltip */
+  .label-with-help { display: inline-flex; align-items: center; gap: 6px; }
+  .help-dot {
+    display: inline-grid;
+    place-items: center;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+    color: #c8a2ff;
+    background: rgba(139, 61, 255, 0.18);
+    border: 1px solid rgba(164, 100, 255, 0.45);
+    cursor: help;
+    flex-shrink: 0;
+    transition: background 0.15s, color 0.15s, transform 0.12s;
+  }
+  .help-dot:hover { background: var(--violet); color: #fff; transform: scale(1.08); }
+  .tip-popover {
+    position: fixed;
+    z-index: 9999;
+    max-width: 270px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: rgba(16, 18, 36, 0.97);
+    border: 1px solid rgba(139, 61, 255, 0.55);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72), 0 0 18px rgba(139, 61, 255, 0.25);
+    color: #eef0fb;
+    font-size: 11.5px;
+    line-height: 1.45;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.14s ease, transform 0.14s ease;
+  }
+  .tip-popover.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+<div class="shell">
+  <!-- Left Sidebar -->
+  <aside class="sidebar">
+    <div class="logo-wrap" id="dragLogo">
+      <img src="fifine-logo.png" alt="fifine" class="logo-img" draggable="false" />
+    </div>
+
+    <nav class="nav">
+      <button class="nav-item active" data-tab="home" data-title="Управление микрофоном">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+          <line x1="12" y1="19" x2="12" y2="22"/>
+        </svg>
+        <span>Главная</span>
+      </button>
+
+      <button class="nav-item" data-tab="eq" data-title="EQ">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+        </svg>
+        <span>EQ</span>
+      </button>
+
+      <button class="nav-item" data-tab="monitor" data-title="Мониторинг (Sidetone)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+          <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+        </svg>
+        <span>Мониторинг</span>
+      </button>
+
+      <button class="nav-item" data-tab="settings" data-title="Настройки и бинды">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+        <span>Настройки</span>
+      </button>
+    </nav>
+
+    <div class="nav-bottom">
+      <button class="nav-item" data-tab="debug" data-title="Отладка">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="4 17 10 11 4 5"/>
+          <line x1="12" y1="19" x2="20" y2="19"/>
+        </svg>
+        <span>Отладка</span>
+        <span class="nav-badge" id="logCount">0</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Column -->
+  <div class="main">
+    <header class="topbar" id="dragBar">
+      <div class="header-tab" id="headerTitle">Управление микрофоном</div>
+      <div class="win-controls" onmousedown="event.stopPropagation()">
+        <button class="win-btn" id="btnWinMin" title="Свернуть">—</button>
+        <button class="win-btn close" id="btnWinClose" title="Закрыть">✕</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- PAGE 1: HOME -->
+      <section class="page active" id="page-home">
+        <div class="device-row">
+          <select id="micSelect"></select>
+          <button class="pill-btn" id="btnRefresh">Обновить</button>
+        </div>
+
+        <!-- Hero Banner -->
+        <div class="hero-banner" id="heroBanner">
+          <button class="mic-emblem-btn" id="btnMicToggle" title="Клик для переключения Mute">
+            <!-- Windows 11 minimal mic silhouette with glowing green/red capsule -->
+            <svg class="mic-svg" viewBox="0 0 64 64" fill="none">
+              <rect class="mic-cap-outline" x="23" y="10" width="18" height="29" rx="9" stroke-width="4" />
+              <path d="M16 30 A16 16 0 0 0 48 30" stroke="#e4ecf8" stroke-width="4.2" stroke-linecap="round" />
+              <line x1="32" y1="46" x2="32" y2="55" stroke="#e4ecf8" stroke-width="4.2" stroke-linecap="round" />
+            </svg>
+          </button>
+
+          <div class="hero-body">
+            <div class="hero-head">
+              <div>
+                <div class="hero-title" id="statusTitle">Микрофон активен</div>
+                <div class="hero-sub" id="statusSub">Fifine AM8 · синхронизация LED</div>
+              </div>
+              <span class="status-pill" id="statusBadge">LIVE</span>
+            </div>
+
+            <div class="vu-box">
+              <div class="vu-meta">
+                <span class="label-with-help">
+                  <span>Уровень сигнала</span>
+                  <span class="help-dot" data-tip="Показывает текущую громкость голоса в реальном времени. Комфортная зона речи — 60–85%, красная зона — перегруз (клиппинг).">?</span>
+                </span>
+                <span id="vuText">0% · -∞ dB</span>
+              </div>
+              <div class="vu-track">
+                <div class="vu-fill" id="vuFill"></div>
+                <div class="vu-peak" id="vuPeak"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Gain Slider -->
+        <div class="panel">
+          <div class="slider-group">
+            <div class="slider-top">
+              <span>Громкость микрофона (Gain)</span>
+              <span class="slider-val"><span id="gainVal">80%</span><small id="gainDb"></small></span>
+            </div>
+            <input type="range" id="gainSlider" min="0" max="100" value="80" />
+          </div>
+        </div>
+
+        <!-- FIFINE Genie-style Functional Switch Grid -->
+        <div class="panel">
+          <div class="switch-grid">
+            <div class="genie-cell">
+              <span class="genie-cell-label">Mic Mute</span>
+              <div class="genie-switch danger" id="swMute"><div class="knob"></div><span class="state-txt">OFF</span></div>
+            </div>
+
+            <div class="genie-cell">
+              <span class="genie-cell-label label-with-help">
+                <span>Real-time Monitor</span>
+                <span class="help-dot" data-tip="Прослушивание собственного голоса в наушниках в реальном времени (Sidetone) с учётом настроек вкладки EQ.">?</span>
+              </span>
+              <div class="genie-switch" id="swSidetone"><div class="knob"></div><span class="state-txt">OFF</span></div>
+            </div>
+
+            <div class="genie-cell">
+              <span class="genie-cell-label label-with-help">
+                <span>Volume Lock</span>
+                <span class="help-dot" data-tip="Замок громкости. Автоматически возвращает выставленный уровень микрофона, если Discord, игры или Windows попытаются изменить его сами.">?</span>
+              </span>
+              <div class="genie-switch" id="swLock"><div class="knob"></div><span class="state-txt">OFF</span></div>
+            </div>
+
+            <div class="genie-cell">
+              <span class="genie-cell-label label-with-help">
+                <span>Anti-Clip (<span id="clipLbl">92%</span>)</span>
+                <span class="help-dot" data-tip="Защита от перегруза. Если вы резко заговорите громче порога, программа сама мягко снизит усиление, чтобы звук не хрипел.">?</span>
+              </span>
+              <div class="genie-switch" id="swAntiClip"><div class="knob"></div><span class="state-txt">OFF</span></div>
+            </div>
+
+            <div class="genie-cell">
+              <span class="genie-cell-label label-with-help">
+                <span>Уведомления</span>
+                <span class="help-dot" data-tip="Системное всплывающее уведомление Windows при включении или выключении микрофона.">?</span>
+              </span>
+              <div class="genie-switch" id="swHud"><div class="knob"></div><span class="state-txt">OFF</span></div>
+            </div>
+
+            <div class="genie-cell">
+              <span class="genie-cell-label label-with-help">
+                <span>Mute Sound</span>
+                <span class="help-dot" data-tip="Короткий мягкий звуковой сигнал в наушники при Mute/Unmute (срабатывает и от хоткея, и от кнопки на геймпаде PS5).">?</span>
+              </span>
+              <div class="genie-switch" id="swSound"><div class="knob"></div><span class="state-txt">OFF</span></div>
+            </div>
+          </div>
+
+          <div id="clipSliderWrap" style="display:none; margin-top:14px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.06);">
+            <div class="slider-group">
+              <div class="slider-top">
+                <span>Порог срабатывания Anti-Clip</span>
+                <span class="slider-val" id="clipVal2">92%</span>
+              </div>
+              <input type="range" id="clipSlider" min="75" max="98" value="92" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Windows 11 Voice Clarity Strip (No admin needed) -->
+        <div class="vc-strip">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span class="label-with-help" style="font-weight:600; font-size:12.5px;">
+              <span>Шумоподавление Windows (Voice Clarity)</span>
+              <span class="help-dot" data-tip="Встроенный нейросетевой шумодав Windows 11 («Голосовой фокус»). Статус читается без прав администратора; переключить его можно по кнопке справа.">?</span>
+            </span>
+            <span class="vc-badge" id="vcBadge">Проверка...</span>
+          </div>
+          <button class="pill-btn ghost" id="btnOpenWinSound" style="padding:6px 12px; font-size:12px;">Параметры Windows</button>
+        </div>
+      </section>
+
+      <!-- PAGE 2: EQ (FIFINE Genie EQ Editor clone) -->
+      <section class="page" id="page-eq">
+        <div class="eq-layout">
+          <!-- Left EQ Editor column -->
+          <div class="eq-col">
+            <div class="genie-pill-header">EQ Editor</div>
+            <div style="font-size:11.5px; color:var(--muted);">Устройство</div>
+            <div class="eq-device-card">
+              <div class="eq-device-pill" id="eqDeviceLabel">fifine AM8</div>
+            </div>
+
+            <div style="font-size:11.5px; color:var(--muted); margin-top:2px;">EQ Settings</div>
+            <div class="eq-meta-row">
+              <span>Name:</span>
+              <span class="eq-meta-val" id="eqNameVal">fifine AM8</span>
+            </div>
+            <div class="eq-meta-row">
+              <span>Target:</span>
+              <span class="eq-meta-val" title="Применяется в Real-time Monitor">Sidetone</span>
+            </div>
+          </div>
+
+          <!-- Right EQ Graph column -->
+          <div class="eq-col">
+            <div class="eq-toolbar">
+              <div class="label-with-help">
+                <div class="genie-pill-header">EQ Settings</div>
+                <span class="help-dot" data-tip="5-полосный параметрический эквалайзер. Тяните точки по графику (20Hz–20KHz, ±12 dB). Работает в реальном времени в режиме Real-time Monitor, а кнопкой Export можно выгрузить пресет в JSON или формат Equalizer APO.">?</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:11.5px; color:var(--muted);">Активен</span>
+                <div class="genie-switch on" id="swEqEnabled"><div class="knob"></div><span class="state-txt">ON</span></div>
+              </div>
+            </div>
+
+            <div class="eq-toolbar">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:12px; color:var(--muted);">Preset</span>
+                <select id="eqPreset" style="min-width:168px; padding:6px 10px;">
+                  <option value="Default">Device Default (Flat)</option>
+                  <option value="Radio">Дикторский (Bass+)</option>
+                  <option value="Discord">Discord / Чёткий голос</option>
+                  <option value="Bright">Стрим / Яркий</option>
+                  <option value="DeRumble">Убрать гул (Low-Cut)</option>
+                  <option value="Custom">Пользовательский</option>
+                </select>
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button class="pill-btn ghost" id="btnEqImport" style="padding:6px 12px; font-size:12px;">Import</button>
+                <button class="pill-btn ghost" id="btnEqExport" style="padding:6px 12px; font-size:12px;">Export</button>
+                <button class="pill-btn" id="btnEqReset" style="padding:6px 14px; font-size:12px;">Reset</button>
+              </div>
+            </div>
+
+            <div class="eq-canvas-wrap">
+              <svg id="eqSvg" viewBox="0 0 540 240" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="eqGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#8b3dff" stop-opacity="0.34" />
+                    <stop offset="100%" stop-color="#8b3dff" stop-opacity="0.02" />
+                  </linearGradient>
+                </defs>
+                <g id="eqGrid"></g>
+                <path id="eqArea" class="eq-area" d="" />
+                <path id="eqCurve" class="eq-curve" d="" />
+                <g id="eqNodes"></g>
+              </svg>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--muted);" id="eqBandReadout">
+              <span>Тяните точки на графике · Двойной клик по точке — сброс в 0 dB</span>
+              <span id="eqActiveBandTxt"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE 3: MONITOR (SIDETONE) -->
+      <section class="page" id="page-monitor">
+        <div class="panel">
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-title label-with-help">
+                <span>Прослушивание себя (Real-time Monitor)</span>
+                <span class="help-dot" data-tip="Передаёт ваш голос напрямую с микрофона в выбранные наушники с минимальной задержкой через WASAPI (с учётом эквалайзера).">?</span>
+              </span>
+              <span class="setting-desc" id="sidetoneStatusTxt">Выключено · низколатентный WASAPI</span>
+            </div>
+            <div class="genie-switch" id="swSidetone2"><div class="knob"></div><span class="state-txt">OFF</span></div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-title">Устройство вывода (наушники)</span>
+              <span class="setting-desc">Куда отправлять звук с микрофона</span>
+            </div>
+            <select id="outputSelect" style="max-width:260px;"></select>
+          </div>
+
+          <div class="setting-row" style="flex-direction:column; align-items:stretch;">
+            <div class="slider-group">
+              <div class="slider-top">
+                <span class="label-with-help">
+                  <span>Громкость мониторинга</span>
+                  <span class="help-dot" data-tip="Меняет только то, насколько громко вы слышите себя в наушниках. На громкость для собеседников не влияет.">?</span>
+                </span>
+                <span class="slider-val" id="sidetoneVolVal">65%</span>
+              </div>
+              <input type="range" id="sidetoneSlider" min="0" max="150" value="65" />
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="vu-box">
+            <div class="vu-meta">
+              <span>Контроль уровня сигнала</span>
+              <span id="vuText2">0%</span>
+            </div>
+            <div class="vu-track">
+              <div class="vu-fill" id="vuFill2"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE 4: SETTINGS -->
+      <section class="page" id="page-settings">
+        <div class="panel">
+          <div class="panel-label">Бинд и уведомления</div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-title label-with-help">
+                <span>Глобальная клавиша Mute</span>
+                <span class="help-dot" data-tip="Срабатывает в любом окне и поверх полноэкранных игр. Нажмите на поле, затем нажмите нужную клавишу или комбинацию (Esc — отмена).">?</span>
+              </span>
+              <span class="setting-desc" id="hotkeyStatus">Нажмите на поле и задайте комбинацию</span>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <button class="hotkey-btn" id="btnHotkey">Ctrl + Shift + M</button>
+              <button class="pill-btn ghost" id="btnHotkeyClear" style="padding:8px 11px;">✕</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-title">Уведомления Windows при Mute</span>
+              <span class="setting-desc">Нативная системная всплывашка Windows 11</span>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <div class="genie-switch" id="swHud2"><div class="knob"></div><span class="state-txt">OFF</span></div>
+              <button class="pill-btn ghost" id="btnHudTest">Тест</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-title">Звук при Mute / Unmute</span>
+              <span class="setting-desc">Тихий двухтоновый сигнал в наушники</span>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <div class="genie-switch" id="swSound2"><div class="knob"></div><span class="state-txt">OFF</span></div>
+              <button class="pill-btn ghost" id="btnSoundTest">Тест</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-label">Система</div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-title">Автозапуск с Windows</span>
+              <span class="setting-desc">Запускать Fifine AM8 Control при входе в систему</span>
+            </div>
+            <div class="genie-switch" id="swAutoStart"><div class="knob"></div><span class="state-txt">OFF</span></div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-title">Запускать свёрнутым в трей</span>
+              <span class="setting-desc">При автозапуске не открывать главное окно</span>
+            </div>
+            <div class="genie-switch" id="swStartMin"><div class="knob"></div><span class="state-txt">OFF</span></div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-title">Сворачивать в трей при закрытии</span>
+              <span class="setting-desc">Кнопка ✕ прячет окно в трей (выход через ПКМ)</span>
+            </div>
+            <div class="genie-switch" id="swTray"><div class="knob"></div><span class="state-txt">OFF</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE 5: DEBUG -->
+      <section class="page" id="page-debug">
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <button class="pill-btn" id="btnBlinkLed">Тест LED (мигнуть)</button>
+          <span class="help-dot" data-tip="Несколько раз быстро переключает аппаратный Mute, чтобы проверить синхронизацию красного и зелёного диода на самом Fifine AM8.">?</span>
+          <button class="pill-btn ghost" id="btnCopyLog">Копировать лог</button>
+          <button class="pill-btn ghost" id="btnClearLog">Очистить</button>
+          <button class="pill-btn ghost" id="btnOpenLog">Открыть debug.log</button>
+        </div>
+        <div class="log-box" id="logView"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div id="tipPopover" class="tip-popover"></div>
+
+<script>
+  const send = (type, payload = {}) => {
+    if (window.chrome && window.chrome.webview) {
+      window.chrome.webview.postMessage(JSON.stringify({ type, ...payload }));
+    }
+  };
+  const el = id => document.getElementById(id);
+
+  let state = {};
+  let recordingHotkey = false;
+  let logLines = 0;
+  let peakHold = 0;
+  let peakTs = 0;
+
+  // Navigation tabs
+  document.querySelectorAll('.nav-item').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      el('page-' + btn.dataset.tab).classList.add('active');
+      el('headerTitle').textContent = btn.dataset.title;
+    };
+  });
+
+  // Draggable window
+  const startDrag = e => { if (e.button === 0) send('dragWindow'); };
+  el('dragBar').onmousedown = startDrag;
+  el('dragLogo').onmousedown = startDrag;
+  el('btnWinMin').onclick = () => send('minimizeWindow');
+  el('btnWinClose').onclick = () => send('closeWindow');
+
+  const setSwitch = (id, on) => {
+    const sw = el(id);
+    if (!sw) return;
+    sw.classList.toggle('on', !!on);
+    sw.querySelector('.state-txt').textContent = on ? 'ON' : 'OFF';
+  };
+
+  // Home & Monitor & Settings actions
+  el('btnMicToggle').onclick = () => send('toggleMute');
+  el('swMute').onclick = () => send('toggleMute');
+  el('btnRefresh').onclick = () => send('refreshDevices');
+  el('micSelect').onchange = e => send('selectMic', { id: e.target.value });
+  el('outputSelect').onchange = e => send('selectOutput', { id: e.target.value });
+  el('btnOpenWinSound').onclick = () => send('openWindowsSound');
+
+  el('gainSlider').oninput = e => {
+    const v = Number(e.target.value);
+    el('gainVal').textContent = v + '%';
+    send('setVolume', { value: v });
+  };
+
+  el('swSidetone').onclick = () => send('setSidetone', { enabled: !state.sidetone });
+  el('swSidetone2').onclick = () => send('setSidetone', { enabled: !state.sidetone });
+  el('sidetoneSlider').oninput = e => {
+    el('sidetoneVolVal').textContent = e.target.value + '%';
+    send('setSidetoneVolume', { value: Number(e.target.value) });
+  };
+
+  el('swLock').onclick = () => send('setVolumeLock', { enabled: !state.volumeLock });
+  el('swAntiClip').onclick = () => send('setAntiClip', { enabled: !state.antiClip, threshold: Number(el('clipSlider').value) });
+  el('clipSlider').oninput = e => {
+    el('clipLbl').textContent = e.target.value + '%';
+    el('clipVal2').textContent = e.target.value + '%';
+    send('setAntiClip', { enabled: !!state.antiClip, threshold: Number(e.target.value) });
+  };
+
+  el('swHud').onclick = () => send('setHud', { enabled: !state.hudEnabled });
+  el('swHud2').onclick = () => send('setHud', { enabled: !state.hudEnabled });
+  el('btnHudTest').onclick = () => send('testHud');
+
+  el('swSound').onclick = () => send('setSoundFeedback', { enabled: !state.soundFeedback });
+  el('swSound2').onclick = () => send('setSoundFeedback', { enabled: !state.soundFeedback });
+  el('btnSoundTest').onclick = () => send('testSound');
+
+  el('swAutoStart').onclick = () => send('setAutoStart', { enabled: !state.autoStart, startMinimized: !!state.startMinimized });
+  el('swStartMin').onclick = () => send('setAutoStart', { enabled: !!state.autoStart, startMinimized: !state.startMinimized });
+  el('swTray').onclick = () => send('setMinimizeToTray', { enabled: !state.minimizeToTray });
+
+  el('btnBlinkLed').onclick = () => send('blinkTest');
+  el('btnCopyLog').onclick = () => navigator.clipboard?.writeText(el('logView').textContent || '');
+  el('btnClearLog').onclick = () => { el('logView').textContent = ''; logLines = 0; el('logCount').textContent = '0'; };
+  el('btnOpenLog').onclick = () => send('openLogFile');
+
+  // Hotkey recorder
+  el('btnHotkey').onclick = () => {
+    recordingHotkey = true;
+    el('btnHotkey').classList.add('recording');
+    el('btnHotkey').textContent = 'Нажмите клавишу...';
+  };
+  el('btnHotkeyClear').onclick = () => {
+    recordingHotkey = false;
+    el('btnHotkey').classList.remove('recording');
+    send('setHotkey', { modifiers: 0, vk: 0, label: 'Не назначен' });
+  };
+  window.addEventListener('keydown', e => {
+    if (!recordingHotkey) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.key === 'Escape') {
+      recordingHotkey = false;
+      el('btnHotkey').classList.remove('recording');
+      send('requestState');
+      return;
+    }
+    if (['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return;
+    let mods = 0x4000;
+    const parts = [];
+    if (e.ctrlKey) { mods |= 0x0002; parts.push('Ctrl'); }
+    if (e.altKey)  { mods |= 0x0001; parts.push('Alt'); }
+    if (e.shiftKey){ mods |= 0x0004; parts.push('Shift'); }
+    let keyName = e.key.length === 1 ? e.key.toUpperCase() : e.key;
+    if (e.code === 'Space') keyName = 'Space';
+    parts.push(keyName);
+    recordingHotkey = false;
+    el('btnHotkey').classList.remove('recording');
+    send('setHotkey', { modifiers: mods, vk: e.keyCode, label: parts.join(' + ') });
+  });
+
+  // --- Interactive Logarithmic EQ Graph (20Hz - 20KHz, -12dB..+12dB) ---
+  const EQ_PAD = { l: 42, r: 16, t: 14, b: 26 };
+  const EQ_W = 540, EQ_H = 240;
+  const MIN_F = 20, MAX_F = 20000;
+  const EQ_PRESETS = {
+    Default:  [ { frequency: 80, gainDb: 0, q: 1 }, { frequency: 250, gainDb: 0, q: 1 }, { frequency: 1000, gainDb: 0, q: 1 }, { frequency: 4000, gainDb: 0, q: 1 }, { frequency: 12000, gainDb: 0, q: 1 } ],
+    Radio:    [ { frequency: 95, gainDb: 4.5, q: 1.0 }, { frequency: 300, gainDb: -2.0, q: 1.2 }, { frequency: 1200, gainDb: 1.0, q: 1.0 }, { frequency: 3800, gainDb: 3.0, q: 1.1 }, { frequency: 10000, gainDb: 2.0, q: 0.9 } ],
+    Discord:  [ { frequency: 80, gainDb: -4.0, q: 1.1 }, { frequency: 260, gainDb: -1.5, q: 1.2 }, { frequency: 1500, gainDb: 2.5, q: 1.0 }, { frequency: 4200, gainDb: 3.5, q: 1.1 }, { frequency: 11000, gainDb: 1.0, q: 1.0 } ],
+    Bright:   [ { frequency: 85, gainDb: 1.5, q: 1.0 }, { frequency: 320, gainDb: -1.0, q: 1.1 }, { frequency: 2000, gainDb: 2.0, q: 1.0 }, { frequency: 6000, gainDb: 4.5, q: 1.0 }, { frequency: 13000, gainDb: 4.0, q: 0.9 } ],
+    DeRumble: [ { frequency: 60, gainDb: -9.0, q: 1.0 }, { frequency: 140, gainDb: -3.0, q: 1.1 }, { frequency: 1000, gainDb: 0, q: 1.0 }, { frequency: 3500, gainDb: 2.0, q: 1.0 }, { frequency: 10000, gainDb: 1.0, q: 1.0 } ]
+  };
+
+  let eqBands = JSON.parse(JSON.stringify(EQ_PRESETS.Default));
+  let eqEnabled = true;
+  let draggingIdx = -1;
+
+  const freqToX = f => EQ_PAD.l + (Math.log10(f / MIN_F) / Math.log10(MAX_F / MIN_F)) * (EQ_W - EQ_PAD.l - EQ_PAD.r);
+  const xToFreq = x => {
+    const t = Math.max(0, Math.min(1, (x - EQ_PAD.l) / (EQ_W - EQ_PAD.l - EQ_PAD.r)));
+    return MIN_F * Math.pow(MAX_F / MIN_F, t);
+  };
+  const dbToY = db => EQ_PAD.t + ((12 - db) / 24) * (EQ_H - EQ_PAD.t - EQ_PAD.b);
+  const yToDb = y => {
+    const t = Math.max(0, Math.min(1, (y - EQ_PAD.t) / (EQ_H - EQ_PAD.t - EQ_PAD.b)));
+    return Math.round((12 - t * 24) * 2) / 2;
+  };
+  const fmtFreq = f => f >= 1000 ? (f / 1000).toFixed(1) + 'kHz' : Math.round(f) + 'Hz';
+
+  function buildEqGrid() {
+    const g = el('eqGrid');
+    g.innerHTML = '';
+    const dbs = [12, 10, 5, 0, -5, -10, -12];
+    for (const db of dbs) {
+      const y = dbToY(db);
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', EQ_PAD.l); line.setAttribute('x2', EQ_W - EQ_PAD.r);
+      line.setAttribute('y1', y); line.setAttribute('y2', y);
+      line.setAttribute('class', db === 0 ? 'eq-zero-line' : 'eq-grid-line');
+      g.appendChild(line);
+
+      const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      txt.setAttribute('x', EQ_PAD.l - 6); txt.setAttribute('y', y + 3);
+      txt.setAttribute('text-anchor', 'end'); txt.setAttribute('class', 'eq-axis-txt');
+      txt.textContent = (db > 0 ? '+' : '') + db + 'db';
+      g.appendChild(txt);
+    }
+
+    const freqs = [20, 40, 60, 100, 200, 500, 1000, 2000, 5000, 10000, 20000];
+    const labels = { 20: '20Hz', 100: '100Hz', 1000: '1KHz', 10000: '10KHz', 20000: '20KHz' };
+    for (const f of freqs) {
+      const x = freqToX(f);
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', x); line.setAttribute('x2', x);
+      line.setAttribute('y1', EQ_PAD.t); line.setAttribute('y2', EQ_H - EQ_PAD.b);
+      line.setAttribute('class', 'eq-grid-line');
+      g.appendChild(line);
+
+      if (labels[f]) {
+        const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        txt.setAttribute('x', x); txt.setAttribute('y', EQ_H - 8);
+        txt.setAttribute('text-anchor', 'middle'); txt.setAttribute('class', 'eq-axis-txt');
+        txt.textContent = labels[f];
+        g.appendChild(txt);
+      }
+    }
+  }
+
+  function renderEqCurve() {
+    const pts = [];
+    const steps = 120;
+    for (let i = 0; i <= steps; i++) {
+      const x = EQ_PAD.l + (i / steps) * (EQ_W - EQ_PAD.l - EQ_PAD.r);
+      const f = xToFreq(x);
+      let gain = 0;
+      if (eqEnabled) {
+        for (const b of eqBands) {
+          const oct = Math.log2(f / b.frequency);
+          const width = 0.85 / Math.max(0.4, b.q || 1);
+          gain += b.gainDb * Math.exp(-(oct * oct) / (2 * width * width));
+        }
+      }
+      gain = Math.max(-12, Math.min(12, gain));
+      pts.push([x, dbToY(gain)]);
+    }
+    const d = 'M ' + pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L ');
+    el('eqCurve').setAttribute('d', d);
+    const y0 = dbToY(0);
+    el('eqArea').setAttribute('d', d + ` L ${EQ_W - EQ_PAD.r} ${y0} L ${EQ_PAD.l} ${y0} Z`);
+
+    const nodes = el('eqNodes');
+    nodes.innerHTML = '';
+    eqBands.forEach((b, idx) => {
+      const cx = freqToX(b.frequency);
+      const cy = dbToY(eqEnabled ? b.gainDb : 0);
+      const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      c.setAttribute('cx', cx); c.setAttribute('cy', cy); c.setAttribute('r', draggingIdx === idx ? 7 : 5.5);
+      c.setAttribute('class', 'eq-node' + (draggingIdx === idx ? ' dragging' : ''));
+      c.onmousedown = ev => {
+        ev.stopPropagation();
+        draggingIdx = idx;
+        el('eqActiveBandTxt').textContent = `${fmtFreq(b.frequency)} · ${b.gainDb > 0 ? '+' : ''}${b.gainDb.toFixed(1)} dB`;
+        renderEqCurve();
+      };
+      c.ondblclick = ev => {
+        ev.stopPropagation();
+        b.gainDb = 0;
+        el('eqPreset').value = 'Custom';
+        renderEqCurve();
+        pushEq();
+      };
+      nodes.appendChild(c);
+    });
+  }
+
+  function pushEq() {
+    send('setEq', { enabled: eqEnabled, preset: el('eqPreset').value, bands: eqBands });
+  }
+
+  window.addEventListener('mousemove', ev => {
+    if (draggingIdx < 0) return;
+    const svg = el('eqSvg');
+    const rect = svg.getBoundingClientRect();
+    const x = ((ev.clientX - rect.left) / rect.width) * EQ_W;
+    const y = ((ev.clientY - rect.top) / rect.height) * EQ_H;
+    const b = eqBands[draggingIdx];
+    b.frequency = Math.round(Math.max(30, Math.min(18000, xToFreq(x))));
+    b.gainDb = yToDb(y);
+    el('eqPreset').value = 'Custom';
+    el('eqActiveBandTxt').textContent = `${fmtFreq(b.frequency)} · ${b.gainDb > 0 ? '+' : ''}${b.gainDb.toFixed(1)} dB`;
+    renderEqCurve();
+    pushEq();
+  });
+  window.addEventListener('mouseup', () => {
+    if (draggingIdx >= 0) {
+      draggingIdx = -1;
+      renderEqCurve();
+    }
+  });
+
+  el('swEqEnabled').onclick = () => {
+    eqEnabled = !eqEnabled;
+    setSwitch('swEqEnabled', eqEnabled);
+    renderEqCurve();
+    pushEq();
+  };
+  el('eqPreset').onchange = e => {
+    const key = e.target.value;
+    if (EQ_PRESETS[key]) {
+      eqBands = JSON.parse(JSON.stringify(EQ_PRESETS[key]));
+      renderEqCurve();
+      pushEq();
+    }
+  };
+  el('btnEqReset').onclick = () => {
+    el('eqPreset').value = 'Default';
+    eqBands = JSON.parse(JSON.stringify(EQ_PRESETS.Default));
+    renderEqCurve();
+    pushEq();
+  };
+  el('btnEqExport').onclick = () => send('exportEq');
+  el('btnEqImport').onclick = () => send('importEq');
+
+  buildEqGrid();
+  renderEqCurve();
+
+  // Host -> UI messages
+  if (window.chrome && window.chrome.webview) {
+    window.chrome.webview.addEventListener('message', ev => {
+      const msg = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data;
+      if (msg.type === 'state') {
+        state = msg;
+        const hero = el('heroBanner');
+        hero.classList.toggle('offline', !msg.connected);
+        hero.classList.toggle('muted', msg.connected && msg.muted);
+
+        if (!msg.connected) {
+          el('statusTitle').textContent = 'Микрофон не найден';
+          el('statusSub').textContent = 'Подключите Fifine AM8 по USB и нажмите Обновить';
+          el('statusBadge').textContent = 'OFFLINE';
+        } else if (msg.muted) {
+          el('statusTitle').textContent = 'Микрофон выключен';
+          el('statusSub').textContent = msg.deviceName + ' · синхронизирован с LED';
+          el('statusBadge').textContent = 'MUTED';
+        } else {
+          el('statusTitle').textContent = 'Микрофон активен';
+          el('statusSub').textContent = msg.deviceName + ' · синхронизирован с LED';
+          el('statusBadge').textContent = 'LIVE';
+        }
+
+        el('eqDeviceLabel').textContent = msg.connected ? 'fifine AM8' : 'Offline';
+        el('eqNameVal').textContent = msg.deviceName || 'fifine AM8';
+
+        el('gainSlider').value = msg.volume;
+        el('gainVal').textContent = msg.volume + '%';
+        el('gainDb').textContent = msg.volumeDb !== undefined ? `(${msg.volumeDb.toFixed(1)} dB)` : '';
+
+        setSwitch('swMute', msg.muted);
+        setSwitch('swSidetone', msg.sidetone);
+        setSwitch('swSidetone2', msg.sidetone);
+        setSwitch('swLock', msg.volumeLock);
+        setSwitch('swAntiClip', msg.antiClip);
+        setSwitch('swHud', msg.hudEnabled);
+        setSwitch('swHud2', msg.hudEnabled);
+        setSwitch('swSound', msg.soundFeedback);
+        setSwitch('swSound2', msg.soundFeedback);
+        setSwitch('swAutoStart', msg.autoStart);
+        setSwitch('swStartMin', msg.startMinimized);
+        setSwitch('swTray', msg.minimizeToTray);
+
+        el('clipSlider').value = msg.antiClipThreshold;
+        el('clipLbl').textContent = msg.antiClipThreshold + '%';
+        el('clipVal2').textContent = msg.antiClipThreshold + '%';
+        el('clipSliderWrap').style.display = msg.antiClip ? 'block' : 'none';
+
+        el('sidetoneStatusTxt').textContent = msg.sidetone ? 'Активно · слышите себя в наушниках' : 'Выключено · низколатентный WASAPI';
+        el('sidetoneSlider').value = msg.sidetoneVolume;
+        el('sidetoneVolVal').textContent = msg.sidetoneVolume + '%';
+
+        if (!recordingHotkey) el('btnHotkey').textContent = msg.hotkeyLabel || 'Не назначен';
+        el('hotkeyStatus').textContent = msg.hotkeyStatus || '';
+        el('hotkeyStatus').style.color = msg.hotkeyOk ? '#4ade80' : '#f87171';
+
+        // Voice Clarity badge
+        if (msg.voiceClarityLabel) {
+          el('vcBadge').textContent = msg.voiceClarityLabel;
+          el('vcBadge').classList.toggle('off', !msg.voiceClarityEnabled);
+        }
+
+        // EQ state sync
+        if (msg.eqBands && draggingIdx < 0) {
+          eqEnabled = !!msg.eqEnabled;
+          setSwitch('swEqEnabled', eqEnabled);
+          el('eqPreset').value = msg.eqPreset || 'Default';
+          eqBands = msg.eqBands;
+          renderEqCurve();
+        }
+      } else if (msg.type === 'devices') {
+        const micSel = el('micSelect');
+        micSel.innerHTML = '';
+        for (const d of msg.mics) {
+          const opt = document.createElement('option');
+          opt.value = d.id; opt.textContent = d.name;
+          if (d.id === msg.selectedMicId) opt.selected = true;
+          micSel.appendChild(opt);
+        }
+        const outSel = el('outputSelect');
+        outSel.innerHTML = '';
+        for (const d of msg.outputs) {
+          const opt = document.createElement('option');
+          opt.value = d.id; opt.textContent = d.name;
+          if (d.id === msg.selectedOutputId) opt.selected = true;
+          outSel.appendChild(opt);
+        }
+      } else if (msg.type === 'vu') {
+        const pct = msg.muted ? 0 : Math.min(100, Math.round(msg.peak * 100));
+        el('vuFill').style.width = pct + '%';
+        el('vuFill2').style.width = pct + '%';
+
+        const now = performance.now();
+        if (pct >= peakHold || now - peakTs > 750) {
+          peakHold = pct; peakTs = now;
+        } else {
+          peakHold = Math.max(pct, peakHold - 1.5);
+        }
+        el('vuPeak').style.left = Math.min(99, peakHold) + '%';
+        el('vuPeak').style.opacity = peakHold > 2 ? '0.9' : '0';
+
+        if (msg.muted) {
+          el('vuText').textContent = 'MUTED';
+          el('vuText2').textContent = 'MUTED';
+        } else {
+          const db = msg.peak > 0.0001 ? (20 * Math.log10(msg.peak)).toFixed(1) + ' dB' : '-∞ dB';
+          el('vuText').textContent = `${pct}% · ${db}`;
+          el('vuText2').textContent = `${pct}%`;
+        }
+      } else if (msg.type === 'log') {
+        const lv = el('logView');
+        lv.textContent += msg.line + '\n';
+        logLines++;
+        el('logCount').textContent = String(logLines);
+        lv.scrollTop = lv.scrollHeight;
+      }
+    });
+  }
+
+  // Smart floating tooltips for (?) badges
+  const tipEl = el('tipPopover');
+  document.querySelectorAll('.help-dot[data-tip]').forEach(dot => {
+    dot.addEventListener('mouseenter', () => {
+      tipEl.textContent = dot.dataset.tip;
+      tipEl.classList.add('show');
+      const r = dot.getBoundingClientRect();
+      const tr = tipEl.getBoundingClientRect();
+      let left = r.left + r.width / 2 - tr.width / 2;
+      left = Math.max(10, Math.min(window.innerWidth - tr.width - 10, left));
+      let top = r.top - tr.height - 9;
+      if (top < 10) top = r.bottom + 9;
+      tipEl.style.left = left + 'px';
+      tipEl.style.top = top + 'px';
+    });
+    dot.addEventListener('mouseleave', () => tipEl.classList.remove('show'));
+  });
+
+  send('ready');
+</script>
+</body>
+</html>
