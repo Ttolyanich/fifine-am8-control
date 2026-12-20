@@ -65,12 +65,15 @@ public sealed class DarkTrayMenuRenderer : ToolStripProfessionalRenderer
 
     protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
     {
-        e.TextColor = e.Item.Enabled ? TextColor : DisabledColor;
-        var rect = e.TextRectangle;
-        rect.X = 14;
-        rect.Width = Math.Max(10, e.Item.Width - 24);
-        e.TextRectangle = rect;
-        base.OnRenderItemText(e);
+        var color = e.Item.Enabled ? TextColor : DisabledColor;
+        var rect = new Rectangle(14, 0, Math.Max(10, e.Item.Width - 28), e.Item.Height);
+        TextRenderer.DrawText(
+            e.Graphics,
+            e.Text,
+            e.TextFont,
+            rect,
+            color,
+            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
     }
 
     protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e)

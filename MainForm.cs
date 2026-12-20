@@ -78,14 +78,14 @@ public sealed class MainForm : Form
             ShowImageMargin = false,
             ShowCheckMargin = false,
             Padding = new Padding(0, 6, 0, 6),
-            Font = new Font("Segoe UI Variable", 9.5f, FontStyle.Regular)
+            Font = SystemFonts.MenuFont ?? new Font("Segoe UI", 9f)
         };
         DarkTrayMenuRenderer.ApplyRoundedCorners(trayMenu);
 
-        _trayMuteItem = new ToolStripMenuItem("Выключить микрофон (Mute)", null, (_, _) => ToggleMuteWithFeedback("Трей")) { Padding = new Padding(0, 4, 0, 4) };
-        _traySidetoneItem = new ToolStripMenuItem("Прослушивание себя: Выкл", null, (_, _) => ToggleSidetone(!_settings.SidetoneEnabled)) { Padding = new Padding(0, 4, 0, 4) };
-        var trayShowItem = new ToolStripMenuItem("Открыть пульт", null, (_, _) => RestoreFromTray()) { Padding = new Padding(0, 4, 0, 4) };
-        var trayExitItem = new ToolStripMenuItem("Выход", null, (_, _) => { _exiting = true; Close(); }) { Padding = new Padding(0, 4, 0, 4) };
+        _trayMuteItem = new ToolStripMenuItem("Выключить микрофон (Mute)", null, (_, _) => ToggleMuteWithFeedback("Трей")) { AutoSize = false, Size = new Size(230, 30) };
+        _traySidetoneItem = new ToolStripMenuItem("Мониторинг (Sidetone): Выкл", null, (_, _) => ToggleSidetone(!_settings.SidetoneEnabled)) { AutoSize = false, Size = new Size(230, 30) };
+        var trayShowItem = new ToolStripMenuItem("Открыть пульт", null, (_, _) => RestoreFromTray()) { AutoSize = false, Size = new Size(230, 30) };
+        var trayExitItem = new ToolStripMenuItem("Выход", null, (_, _) => { _exiting = true; Close(); }) { AutoSize = false, Size = new Size(230, 30) };
         trayMenu.Items.AddRange([_trayMuteItem, _traySidetoneItem, new ToolStripSeparator(), trayShowItem, trayExitItem]);
 
         _trayIcon = new NotifyIcon
@@ -586,8 +586,8 @@ public sealed class MainForm : Form
         _currentTrayIcon = newIcon;
 
         _trayMuteItem.Enabled = _audio.IsConnected;
-        _trayMuteItem.Text = muted == true ? "🟢  Включить микрофон (Unmute)" : "🔴  Выключить микрофон (Mute)";
-        _traySidetoneItem.Text = _settings.SidetoneEnabled ? "🎧  Мониторинг (Sidetone): Вкл" : "🎧  Мониторинг (Sidetone): Выкл";
+        _trayMuteItem.Text = muted == true ? "Включить микрофон (Unmute)" : "Выключить микрофон (Mute)";
+        _traySidetoneItem.Text = _settings.SidetoneEnabled ? "Мониторинг (Sidetone): Вкл" : "Мониторинг (Sidetone): Выкл";
 
         _trayIcon.Text = muted switch
         {
